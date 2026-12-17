@@ -59,7 +59,8 @@ class SmokeTests(unittest.TestCase):
             with self.subTest(notebook=nb.name):
                 src = nb.read_text(encoding="utf-8")
                 match = SCRIPT_META_RE.search(src)
-                self.assertIsNotNone(match)
+                if match is None:
+                    self.fail(f"Missing PEP 723 metadata block in {nb.name}")
                 body = "\n".join(line.removeprefix("# ") for line in match.group(1).splitlines())
                 declared = set(tomllib.loads(body)["dependencies"])
                 self.assertEqual(declared, _third_party_imports(src))
