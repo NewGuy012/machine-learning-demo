@@ -13,7 +13,7 @@ Explore decision boundaries, dimensionality reduction, validation pitfalls, and 
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9+-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-64748B?style=for-the-badge)](LICENSE)
 
-[Launch Browser Labs](https://newguy012.github.io/machine-learning-demo/) · [Notebooks](#notebooks) · [Quick Start](#quick-start) · [Architecture](architecture.md)
+[Launch Browser Labs](https://newguy012.github.io/machine-learning-demo/) · [Notebooks](#notebooks) · [Quick Start](#quick-start) · [Architecture](docs/architecture.md)
 
 </div>
 
@@ -64,7 +64,7 @@ uvx marimo edit --sandbox notebooks/01_supervised_learning.py       # Standalone
 
 ## Architecture & Development
 
-See [`architecture.md`](architecture.md) for the system diagram, repository layout, WASM site builder, CI/CD workflow, and developer check commands.
+See [`docs/architecture.md`](docs/architecture.md) for the system diagram, repository layout, WASM site builder, CI/CD workflow, and developer check commands.
 
 ---
 
