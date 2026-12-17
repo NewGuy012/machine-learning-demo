@@ -6,6 +6,8 @@ import ast
 import importlib.util
 import re
 import sys
+import tempfile
+import time
 import tomllib
 import unittest
 import warnings
@@ -78,6 +80,54 @@ class SmokeTests(unittest.TestCase):
         self.assertIn("&lt;b&gt;tag&lt;/b&gt;", card)
         with self.assertRaises(ValueError):
             build_site.validate_slug("../evil")
+
+    def test_build_site_rejects_drift_duplicates_and_symlink_escape(self) -> None:
+        sample: build_site.NotebookEntry = {
+            "slug": "a_lab",
+            "title": "A",
+            "subtitle": "S",
+            "description": "D",
+            "tags": ["T"],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            nb_dir = root / "notebooks"
+            nb_dir.mkdir()
+            (nb_dir / "a_lab.py").write_text("# ok\n", encoding="utf-8")
+            outside = root / "outside.py"
+            outside.write_text("# secret\n", encoding="utf-8")
+            (nb_dir / "escaped_lab.py").symlink_to(outside)
+
+            with self.assertRaises(ValueError):
+                build_site.validate_catalog([sample, sample], nb_dir)
+            with self.assertRaises(ValueError):
+                build_site.validate_catalog([sample], nb_dir)
+            with self.assertRaises(ValueError):
+                build_site.resolve_notebook_path("escaped_lab", nb_dir)
+            with self.assertRaises(FileNotFoundError):
+                build_site.resolve_notebook_path("missing_lab", nb_dir)
+
+    def test_notebook_edge_cases(self) -> None:
+        nb1 = _load_module(ROOT / "notebooks" / "01_supervised_learning.py")
+        nb3 = _load_module(ROOT / "notebooks" / "03_model_evaluation.py")
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            t0 = time.perf_counter()
+            *_, converged = nb1.fit_svm_2d(
+                "Breast Cancer (Area vs Smoothness)", "None (Unscaled)", "poly", 10.0, 5.0
+            )
+            elapsed = time.perf_counter() - t0
+            _, mlp_acc = nb1.fit_showdown_mlp("Circles (Concentric)", (16,), "tanh")
+
+        self.assertEqual([str(w.message) for w in caught], [])
+        self.assertFalse(converged)
+        self.assertLess(elapsed, 1.0)
+        self.assertGreaterEqual(mlp_acc, 0.80)
+
+        self.assertEqual(nb3.cv_callout_spec("KFold (unshuffled)", 2, 0.32)[0], "warn")
+        self.assertEqual(nb3.cv_callout_spec("KFold (unshuffled)", 3, 0.0)[0], "danger")
+        self.assertEqual(nb3.cv_callout_spec("StratifiedKFold", 3, 0.96)[0], "success")
 
 
 if __name__ == "__main__":
