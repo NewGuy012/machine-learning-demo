@@ -17,9 +17,6 @@ dependencies = [
 dev = [
     "ruff>=0.17.7",
 ]
-assets = [
-    "kaleido>=1.5.2",
-]
 
 [tool.ruff]
 target-version = "py315"

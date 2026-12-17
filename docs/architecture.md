@@ -26,7 +26,7 @@ machine-learning-demo/
 │   └── generate_assets.py               # Regenerates static preview PNGs in assets/
 ├── tests/test_smoke.py                  # Zero-dependency unittest smoke & integrity suite
 ├── .python-version                      # Pins Python 3.15
-├── pyproject.toml                       # Dependencies, dev/assets groups, Ruff rules
+├── pyproject.toml                       # Dependencies, dev group, Ruff rules
 └── uv.lock                              # Locked dependency graph
 ```
 
@@ -41,7 +41,7 @@ machine-learning-demo/
   - Exports each notebook with `marimo export html-wasm --mode run --show-code --no-sandbox -f` into `_site/<slug>/`.
   - Renders `_site/index.html` using `html.escape`, a strict Content Security Policy (`default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none';`), and `.nojekyll`.
 - **Preview Asset Generator ([`scripts/generate_assets.py`](../scripts/generate_assets.py)):**
-  - Renders the 4 high-DPI (`scale=2`) PNG previews in [`assets/`](../assets/) via Plotly and the optional `assets` dependency group (`kaleido`).
+  - Captures the 4 high-DPI (`2×`) live Marimo UI screenshots in [`assets/`](../assets/) from `marimo run` via headless Chromium CDP and `websockets`.
 - **Smoke Tests ([`tests/test_smoke.py`](../tests/test_smoke.py)):**
   - Verifies each notebook runs with zero warnings and emits a `Reference` `marimo-table`.
   - Ensures each notebook's PEP 723 `dependencies` match its AST-parsed third-party imports.
@@ -64,5 +64,5 @@ uv run marimo check --strict notebooks/*.py                # Marimo DAG & syntax
 uv run python -m unittest discover -s tests -v             # Smoke & integrity tests
 uv run python scripts/build_site.py                        # Build local WASM site (_site/)
 uv run python -m http.server -d _site                      # Preview built site locally
-uv run --group assets python scripts/generate_assets.py    # Regenerate README PNGs
+uv run python scripts/generate_assets.py                   # Regenerate README UI screenshots
 ```

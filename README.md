@@ -24,8 +24,8 @@ Explore decision boundaries, dimensionality reduction, validation pitfalls, and 
 | Supervised Boundaries | Clustering Comparison |
 | :---: | :---: |
 | ![Supervised Decision Boundaries](assets/01_decision_boundaries.png) | ![Clustering Comparison](assets/02_clustering_comparison.png) |
-| **ROC & Precision–Recall Curves** | **Pipeline GridSearchCV Surface** |
-| ![Imbalanced ROC and PR Curves](assets/03_evaluation_curves.png) | ![Pipeline GridSearch Heatmap](assets/04_gridsearch_heatmap.png) |
+| **Imbalanced Metrics & Confusion Matrix** | **Pipeline GridSearchCV Surface** |
+| ![Imbalanced Metrics and Confusion Matrix](assets/03_evaluation_curves.png) | ![Pipeline GridSearch Heatmap](assets/04_gridsearch_heatmap.png) |
 
 ---
 
