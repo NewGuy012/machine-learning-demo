@@ -341,14 +341,21 @@ def _(pca_dim, pca_n_scree, pca_scale):
     _diag_fig.update_yaxes(title_text="Variance Explained (%)", range=[0, 105], row=1, col=1)
     style_fig(_diag_fig, "Scree Plot & Feature Loadings Interpretation", height=420)
 
+    _n_proj = 3 if _is_3d else 2
     _stats = mo.hstack(
         [
             mo.stat(
-                f"{_cancer.data.shape} → ({len(_X_in)}, 2)", label="Shape Reduction", bordered=True
+                f"{_cancer.data.shape} → ({len(_X_in)}, {_n_proj})",
+                label="Shape Reduction",
+                bordered=True,
             ),
             mo.stat(f"{_ratios[0]:.1%}", label="PC1 Variance", bordered=True),
             mo.stat(f"{_ratios[1]:.1%}", label="PC2 Variance", bordered=True),
-            mo.stat(f"{_cum[1]:.1%}", label="Top-2 Total Variance", bordered=True),
+            mo.stat(
+                f"{_cum[_n_proj - 1]:.1%}",
+                label=f"Top-{_n_proj} Total Variance",
+                bordered=True,
+            ),
         ],
         widths="equal",
         gap=0.8,

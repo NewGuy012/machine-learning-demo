@@ -75,6 +75,24 @@ def clf_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> tuple[float, float, f
 
 
 @app.function
+def cv_callout_spec(strategy: str, n_splits: int, mean_score: float) -> tuple[str, str]:
+    if strategy == "KFold (unshuffled)" and n_splits == 3:
+        return (
+            "danger",
+            "**Zero-Accuracy Trap Observed!** Because Iris is sorted by class (`50` per species), unshuffled `3`-fold KFold trains on two species and validates on the third *unseen* species every fold—getting **0.0% accuracy**! Always use `StratifiedKFold` (scikit-learn's default for classifiers) or shuffle first.",
+        )
+    if strategy == "KFold (unshuffled)":
+        return (
+            "warn",
+            f"**Class-Order Bias Active (`n_splits={n_splits}`, mean `{mean_score:.1%}`):** Because Iris is sorted by species, contiguous unshuffled folds still omit 1–2 species per validation fold and never mirror the full class balance. Switch to `StratifiedKFold` or enable shuffling.",
+        )
+    return (
+        "success",
+        f"With `{strategy}`, validation folds draw samples across all three species. Compare the learning curve below: an unpruned `DecisionTreeClassifier` stays stuck at `100%` train accuracy with a wide CV gap (high variance).",
+    )
+
+
+@app.function
 @functools.lru_cache(maxsize=4)
 def run_learning_curve(model_name: str):
     cancer = load_breast_cancer()
@@ -367,20 +385,8 @@ def _(cv_splits, cv_strategy, lc_model):
         gap=0.8,
     )
 
-    if _strat == "KFold (unshuffled)" and _k == 3:
-        _msg = mo.callout(
-            mo.md(
-                "**Zero-Accuracy Trap Observed!** Because Iris is sorted by class (`50` per species), unshuffled `3`-fold KFold trains on two species and validates on the third *unseen* species every fold—getting **0.0% accuracy**! Always use `StratifiedKFold` (scikit-learn's default for classifiers) or shuffle first."
-            ),
-            kind="danger",
-        )
-    else:
-        _msg = mo.callout(
-            mo.md(
-                f"With `{_strat}`, every validation fold gets representative samples across classes. Compare the learning curve below: an unpruned `DecisionTreeClassifier` stays stuck at `100%` train accuracy with a wide CV gap (high variance)."
-            ),
-            kind="success",
-        )
+    _msg_kind, _msg_md = cv_callout_spec(_strat, _k, float(_scores.mean()))
+    _msg = mo.callout(mo.md(_msg_md), kind=_msg_kind)
 
     mo.vstack([_stats, mo.ui.plotly(_fig), _msg, mo.ui.plotly(_lc_fig)], gap=0.75)
 

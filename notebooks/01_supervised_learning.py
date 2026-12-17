@@ -14,6 +14,8 @@ __generated_with = "0.26.0"
 app = marimo.App(width="medium", app_title="01 · Supervised Learning")
 
 with app.setup:
+    import warnings
+
     import marimo as mo
     import numpy as np
     import plotly.graph_objects as go
@@ -26,6 +28,7 @@ with app.setup:
         make_moons,
     )
     from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
+    from sklearn.exceptions import ConvergenceWarning
     from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
     from sklearn.model_selection import train_test_split
     from sklearn.naive_bayes import GaussianNB
@@ -221,6 +224,35 @@ def add_boundary_panel(
             row=row,
             col=col,
         )
+
+
+@app.function
+def fit_svm_2d(
+    dataset: str,
+    scaler_name: str,
+    kernel: str,
+    c_val: float,
+    gamma_val: str | float,
+):
+    X, y, fnames, cnames = get_2d_dataset(dataset, noise=0.20)
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.28, stratify=y, random_state=0)
+    scaler_cls = {"MinMaxScaler": MinMaxScaler, "StandardScaler": StandardScaler}.get(scaler_name)
+    if scaler_cls is not None:
+        sc = scaler_cls()
+        X_tr_m = sc.fit_transform(X_tr)
+        X_te_m = sc.transform(X_te)
+    else:
+        sc = None
+        X_tr_m, X_te_m = X_tr, X_te
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        svc = SVC(
+            kernel=kernel,
+            C=c_val,
+            gamma=gamma_val if kernel != "linear" else "scale",
+            max_iter=50_000,
+        ).fit(X_tr_m, y_tr)
+    return svc, sc, X, X_tr, X_te, X_tr_m, X_te_m, y_tr, y_te, fnames, cnames, svc.fit_status_ == 0
 
 
 @app.cell
@@ -661,27 +693,26 @@ def _():
 
 @app.cell
 def _(svm_c, svm_dataset, svm_gamma, svm_kernel, svm_scaler):
-    _X, _y, _fnames, _cnames = get_2d_dataset(svm_dataset.value, noise=0.20)
-    _X_tr, _X_te, _y_tr, _y_te = train_test_split(
-        _X, _y, test_size=0.28, stratify=_y, random_state=0
+    (
+        _svc,
+        _sc,
+        _X,
+        _X_tr,
+        _X_te,
+        _X_tr_m,
+        _X_te_m,
+        _y_tr,
+        _y_te,
+        _fnames,
+        _cnames,
+        _converged,
+    ) = fit_svm_2d(
+        svm_dataset.value,
+        svm_scaler.value,
+        svm_kernel.value,
+        float(svm_c.value),
+        svm_gamma.value,
     )
-
-    _scaler_cls = {"MinMaxScaler": MinMaxScaler, "StandardScaler": StandardScaler}.get(
-        svm_scaler.value
-    )
-    if _scaler_cls is not None:
-        _sc = _scaler_cls()
-        _X_tr_m = _sc.fit_transform(_X_tr)
-        _X_te_m = _sc.transform(_X_te)
-    else:
-        _sc = None
-        _X_tr_m, _X_te_m = _X_tr, _X_te
-
-    _svc = SVC(
-        kernel=svm_kernel.value,
-        C=float(svm_c.value),
-        gamma=svm_gamma.value if svm_kernel.value != "linear" else "scale",
-    ).fit(_X_tr_m, _y_tr)
     _tr_acc = float(_svc.score(_X_tr_m, _y_tr))
     _te_acc = float(_svc.score(_X_te_m, _y_te))
     _sv_idx = _svc.support_
@@ -753,16 +784,22 @@ def _(svm_c, svm_dataset, svm_gamma, svm_kernel, svm_scaler):
         gap=0.8,
     )
 
-    if (
-        svm_dataset.value.startswith("Breast Cancer")
-        and svm_scaler.value == "None (Unscaled)"
-        and svm_kernel.value == "rbf"
-    ):
+    if svm_dataset.value.startswith("Breast Cancer") and svm_scaler.value == "None (Unscaled)":
+        _extra = (
+            " The solver also hit `max_iter=50,000` without converging." if not _converged else ""
+        )
         _note = mo.callout(
             mo.md(
-                "**Scaling Collapse Detected:** Without scaling, `mean area` spans ~`200–2500` while `mean smoothness` spans `0.05–0.16`. Notice almost vertical bands or majority-class predictions because `mean smoothness` is invisible to the RBF distance! Switch `Feature Scaler` to `MinMaxScaler` or `StandardScaler`."
+                f"**Scaling Collapse Detected:** Without scaling, `mean area` spans ~`200–2500` while `mean smoothness` spans `0.05–0.16`, distorting `{svm_kernel.value}` kernel distances and margins.{_extra} Switch `Feature Scaler` to `MinMaxScaler` or `StandardScaler`."
             ),
             kind="danger",
+        )
+    elif not _converged:
+        _note = mo.callout(
+            mo.md(
+                "**Solver Hit Iteration Cap (`max_iter=50,000`):** This combination of kernel, `C`, and `gamma` is poorly conditioned—try lowering `C`/`gamma` or switching kernels."
+            ),
+            kind="warn",
         )
     else:
         _note = mo.callout(
@@ -1035,7 +1072,7 @@ def _(showdown_act, showdown_c, showdown_dataset, showdown_mlp):
             make_pipeline(
                 StandardScaler(),
                 MLPClassifier(
-                    hidden_layer_sizes=_hidden, activation=_act, max_iter=900, random_state=42
+                    hidden_layer_sizes=_hidden, activation=_act, max_iter=2500, random_state=42
                 ),
             ),
         ),
@@ -1154,13 +1191,16 @@ def _(reg_alpha, reg_degree, reg_model, reg_noise):
     elif reg_model.value.startswith("Ridge"):
         _est = Ridge(alpha=_alpha)
     else:
-        _est = Lasso(alpha=_alpha, max_iter=20000)
+        _est = Lasso(alpha=_alpha, max_iter=100_000, tol=1e-3)
 
     _pipe = make_pipeline(
         PolynomialFeatures(degree=_deg, include_bias=False),
         StandardScaler(),
         _est,
-    ).fit(_X_tr, _y_tr)
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        _pipe.fit(_X_tr, _y_tr)
     _tr_r2 = float(_pipe.score(_X_tr, _y_tr))
     _te_r2 = float(_pipe.score(_X_te, _y_te))
     _te_rmse = float(np.sqrt(np.mean((_y_te - _pipe.predict(_X_te)) ** 2)))
@@ -1255,7 +1295,17 @@ def _(reg_alpha, reg_degree, reg_model, reg_noise):
         widths="equal",
         gap=0.8,
     )
-    mo.vstack([_stats, mo.ui.plotly(_fig)], gap=0.75)
+    _items = [_stats, mo.ui.plotly(_fig)]
+    if isinstance(_pipe[-1], Lasso) and _pipe[-1].n_iter_ >= _pipe[-1].max_iter:
+        _items.append(
+            mo.callout(
+                mo.md(
+                    "**Coordinate Descent Hit `max_iter`:** High-degree polynomial features are nearly collinear at very small `α`—increase `α` or reduce polynomial degree for exact convergence."
+                ),
+                kind="warn",
+            )
+        )
+    mo.vstack(_items, gap=0.75)
 
 
 @app.cell
