@@ -54,11 +54,13 @@ with app.setup:
 
 @app.function
 def style_fig(fig, title: str, height: int = 430):
+    sub_anns = [a for a in fig.layout.annotations if a.y == 1.0 and a.yanchor == "bottom"]
+    top = 92 if any("<br>" in (a.text or "") for a in sub_anns) else (76 if sub_anns else 60)
     fig.update_layout(
         template="plotly_white",
         title={"text": title, "font": {"size": 15}},
         height=height,
-        margin={"l": 55, "r": 25, "t": 60, "b": 50},
+        margin={"l": 55, "r": 25, "t": top, "b": 50},
         paper_bgcolor="white",
         plot_bgcolor="#F8FAFC",
         font={"color": "#0F172A"},
