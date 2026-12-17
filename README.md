@@ -10,7 +10,7 @@ Explore decision boundaries, dimensionality reduction, validation pitfalls, and 
 [![Python 3.15+](https://img.shields.io/badge/Python-3.15+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/uv-managed-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![Marimo](https://img.shields.io/badge/Marimo-reactive_notebooks-16A34A?style=for-the-badge)](https://marimo.io/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9+-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.10+-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-64748B?style=for-the-badge)](LICENSE)
 
 [Launch Browser Labs](https://newguy012.github.io/machine-learning-demo/) · [Notebooks](#notebooks) · [Quick Start](#quick-start) · [Architecture](docs/architecture.md)

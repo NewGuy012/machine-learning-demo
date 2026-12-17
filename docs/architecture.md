@@ -34,7 +34,7 @@ machine-learning-demo/
 
 - **Interactive Notebooks ([`notebooks/`](../notebooks/)):**
   - Each file is standalone pure Python with inline PEP 723 `# /// script` metadata so `uvx marimo edit --sandbox ...` works without cloning into a project environment.
-  - Shared imports, palettes, and helper functions live in `with app.setup:` / `@app.function`. Notebooks `02`–`04` cache heavy fits via `@functools.lru_cache` for responsive slider updates.
+  - Shared imports, palettes, and helper functions live in `with app.setup:` / `@app.function`. All notebooks cache heavy fits via `@functools.lru_cache` for responsive slider updates.
   - Runtime uses `numpy`, `scipy`, `scikit-learn`, and `plotly` without `pandas`, keeping Pyodide WASM bundles lean. Every notebook ends with an interactive `Reference` `marimo-table`.
 - **Static WASM Site Builder ([`scripts/build_site.py`](../scripts/build_site.py)):**
   - Validates `NOTEBOOK_CATALOG` slugs (`^[a-z0-9_]+$`) and verifies exact parity against `notebooks/*.py` so no notebook drifts out of the landing page.
@@ -45,7 +45,7 @@ machine-learning-demo/
 - **Smoke Tests ([`tests/test_smoke.py`](../tests/test_smoke.py)):**
   - Verifies each notebook runs with zero warnings and emits a `Reference` `marimo-table`.
   - Ensures each notebook's PEP 723 `dependencies` match its AST-parsed third-party imports.
-  - Tests `build_site` catalog parity, HTML escaping, and slug path-traversal validation.
+  - Tests `build_site` catalog parity, HTML escaping, slug/symlink path-traversal guards, and non-default notebook edge cases.
 
 ## CI/CD Pipeline
 
