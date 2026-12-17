@@ -172,7 +172,9 @@ def build_evaluation_preview() -> go.Figure:
     digits = load_digits()
     y = (digits.target == 9).astype(int)
     X_tr, X_te, y_tr, y_te = train_test_split(digits.data, y, random_state=0)
-    pipe = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=1500)).fit(X_tr, y_tr)
+    pipe = make_pipeline(StandardScaler(), LogisticRegression(alpha=10.0, max_iter=1500)).fit(
+        X_tr, y_tr
+    )
     probs = pipe.predict_proba(X_te)[:, 1]
     pred = (probs >= 0.5).astype(int)
 

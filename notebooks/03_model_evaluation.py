@@ -49,6 +49,8 @@ with app.setup:
     from sklearn.svm import SVC
     from sklearn.tree import DecisionTreeClassifier
 
+    LR_USES_ALPHA = "alpha" in LogisticRegression().get_params()
+
 
 @app.function
 def style_fig(fig, title: str, height: int = 430):
@@ -97,7 +99,7 @@ def cv_callout_spec(strategy: str, n_splits: int, mean_score: float) -> tuple[st
 def run_learning_curve(model_name: str):
     cancer = load_breast_cancer()
     if model_name == "LogisticRegression":
-        est = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=1000))
+        est = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
     elif model_name == "DecisionTreeClassifier":
         est = DecisionTreeClassifier(random_state=42)
     else:
@@ -133,7 +135,7 @@ def run_validation_curve(est_name: str, cv_folds: int):
         x_labels = [f"{v:g}" for v in param_range]
     elif est_name == "LogisticRegression":
         pipe = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1500))
-        param_name = "logisticregression__C"
+        param_name = "logisticregression__alpha" if LR_USES_ALPHA else "logisticregression__C"
         param_range = np.logspace(-3, 3, 7)
         x_labels = [f"{v:g}" for v in param_range]
     else:
@@ -186,9 +188,10 @@ def fit_digits_binary(c_val: float, balanced: bool):
         digits.data, y_bin, digits.target, random_state=0
     )
     dum_pred = DummyClassifier(strategy="most_frequent").fit(X_tr, y_tr).predict(X_te)
+    lr_reg = {"alpha": 1.0 / c_val} if LR_USES_ALPHA else {"C": c_val}
     pipe = make_pipeline(
         StandardScaler(),
-        LogisticRegression(C=c_val, class_weight="balanced" if balanced else None, max_iter=1500),
+        LogisticRegression(**lr_reg, class_weight="balanced" if balanced else None, max_iter=1500),
     ).fit(X_tr, y_tr)
     return X_te, y_te, orig_te, dum_pred, pipe.predict_proba(X_te)[:, 1]
 

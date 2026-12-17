@@ -38,6 +38,8 @@ with app.setup:
     from sklearn.svm import SVC
     from sklearn.utils import estimator_html_repr
 
+    LR_USES_ALPHA = "alpha" in LogisticRegression().get_params()
+
 
 @app.function
 def style_fig(fig, title: str, height: int = 420):
@@ -68,8 +70,8 @@ def build_lab1_steps(scaler_name: str, reducer_name: str, estimator_name: str):
         "SVC (C=100)": ("svc", SVC(C=100), "SVC(C=100)"),
         "LogisticRegression": (
             "logreg",
-            LogisticRegression(solver="liblinear", max_iter=1000),
-            'LogisticRegression(solver="liblinear", max_iter=1000)',
+            LogisticRegression(solver="newton-cholesky", max_iter=1000),
+            'LogisticRegression(solver="newton-cholesky", max_iter=1000)',
         ),
         "RandomForestClassifier": (
             "rf",
@@ -128,11 +130,16 @@ def run_svc_pipeline_grid(scaler_name: str, cv_folds: int):
 def run_multimodel_grid(cv_folds: int):
     X_tr, X_te, y_tr, y_te = get_cancer_split()
     pipe = Pipeline([("preprocessing", StandardScaler()), ("classifier", SVC())])
+    lr_param = (
+        {"classifier__alpha": [10.0, 1.0, 0.1]}
+        if LR_USES_ALPHA
+        else {"classifier__C": [0.1, 1.0, 10.0]}
+    )
     param_grid = [
         {
             "preprocessing": [StandardScaler(), MinMaxScaler(), "passthrough"],
-            "classifier": [LogisticRegression(solver="liblinear", max_iter=1000)],
-            "classifier__C": [0.1, 1.0, 10.0],
+            "classifier": [LogisticRegression(solver="newton-cholesky", max_iter=1000)],
+            **lr_param,
         },
         {
             "preprocessing": [StandardScaler(), MinMaxScaler()],
@@ -159,6 +166,7 @@ def format_pipeline_config(params: dict) -> str:
     clf_name = type(params["classifier"]).__name__
     parts = [f"{pre_name} → {clf_name}"]
     for key, label in (
+        ("classifier__alpha", "alpha"),
         ("classifier__C", "C"),
         ("classifier__gamma", "gamma"),
         ("classifier__max_depth", "depth"),

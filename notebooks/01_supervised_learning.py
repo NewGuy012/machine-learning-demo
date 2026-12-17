@@ -41,6 +41,7 @@ with app.setup:
     from sklearn.tree import DecisionTreeClassifier
 
     PALETTE = ["#2563EB", "#EA580C", "#059669", "#7C3AED", "#DC2626"]
+    LR_USES_ALPHA = "alpha" in LogisticRegression().get_params()
 
 
 @app.function
@@ -1129,7 +1130,10 @@ def _(showdown_act, showdown_c, showdown_dataset, showdown_mlp):
     _hidden = tuple(showdown_mlp.value)
     _act = showdown_act.value
 
-    _lr = make_pipeline(StandardScaler(), LogisticRegression(C=_C, max_iter=1000)).fit(_X_tr, _y_tr)
+    _lr_reg = {"alpha": 1.0 / _C} if LR_USES_ALPHA else {"C": _C}
+    _lr = make_pipeline(StandardScaler(), LogisticRegression(**_lr_reg, max_iter=1000)).fit(
+        _X_tr, _y_tr
+    )
     _svm = make_pipeline(StandardScaler(), SVC(kernel="rbf", C=_C, gamma="scale")).fit(_X_tr, _y_tr)
     _mlp, _mlp_acc = fit_showdown_mlp(showdown_dataset.value, _hidden, _act)
 
@@ -1383,7 +1387,7 @@ def _():
             "Scaling?": "Yes",
             "Strengths": "Fast, interpretable weights, scales to huge sparse data",
             "Weaknesses": "Only linear boundaries without feature engineering",
-            "Key Hyperparameters": "C (LogReg) / alpha (Ridge, Lasso)",
+            "Key Hyperparameters": "alpha (Ridge, Lasso, LogReg 1.10+) / C (LogReg <1.10)",
         },
         {
             "Algorithm": "Gaussian / Multinomial Naive Bayes",
