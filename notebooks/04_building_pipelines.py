@@ -97,10 +97,16 @@ def build_lab1_steps(scaler_name: str, reducer_name: str, estimator_name: str):
 
 
 @app.function
-@functools.lru_cache(maxsize=6)
-def run_svc_pipeline_grid(scaler_name: str, cv_folds: int):
+@functools.lru_cache(maxsize=1)
+def get_cancer_split():
     cancer = load_breast_cancer()
-    X_tr, X_te, y_tr, y_te = train_test_split(cancer.data, cancer.target, random_state=0)
+    return train_test_split(cancer.data, cancer.target, random_state=0)
+
+
+@app.function
+@functools.lru_cache(maxsize=9)
+def run_svc_pipeline_grid(scaler_name: str, cv_folds: int):
+    X_tr, X_te, y_tr, y_te = get_cancer_split()
     scalers = {
         "MinMaxScaler": MinMaxScaler(),
         "StandardScaler": StandardScaler(),
@@ -120,8 +126,7 @@ def run_svc_pipeline_grid(scaler_name: str, cv_folds: int):
 @app.function
 @functools.lru_cache(maxsize=3)
 def run_multimodel_grid(cv_folds: int):
-    cancer = load_breast_cancer()
-    X_tr, X_te, y_tr, y_te = train_test_split(cancer.data, cancer.target, random_state=0)
+    X_tr, X_te, y_tr, y_te = get_cancer_split()
     pipe = Pipeline([("preprocessing", StandardScaler()), ("classifier", SVC())])
     param_grid = [
         {
@@ -276,8 +281,7 @@ def _():
 
 @app.cell
 def _(pipe_estimator, pipe_reducer, pipe_scaler):
-    _cancer = load_breast_cancer()
-    _X_tr, _X_te, _y_tr, _y_te = train_test_split(_cancer.data, _cancer.target, random_state=0)
+    _X_tr, _X_te, _y_tr, _y_te = get_cancer_split()
 
     _steps, _short_args = build_lab1_steps(
         pipe_scaler.value, pipe_reducer.value, pipe_estimator.value

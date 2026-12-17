@@ -131,7 +131,7 @@ def fit_pca_nmf(n_comp: int):
 
 
 @app.function
-@functools.lru_cache(maxsize=8)
+@functools.lru_cache(maxsize=10)
 def fit_tsne_and_pca(perplexity: int):
     X, y = get_digits_subset()
     Xs = StandardScaler().fit_transform(X)

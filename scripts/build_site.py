@@ -7,14 +7,25 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
+from typing import TypedDict
 
 ROOT = Path(__file__).resolve().parent.parent
 NOTEBOOKS_DIR = ROOT / "notebooks"
 SITE_DIR = ROOT / "_site"
 SLUG_RE = re.compile(r"^[a-z0-9_]+$")
 
-NOTEBOOK_CATALOG = [
+
+class NotebookEntry(TypedDict):
+    slug: str
+    title: str
+    subtitle: str
+    description: str
+    tags: list[str]
+
+
+NOTEBOOK_CATALOG: list[NotebookEntry] = [
     {
         "slug": "01_supervised_learning",
         "title": "01 · Supervised Learning",
@@ -178,8 +189,8 @@ def resolve_notebook_path(slug: str, notebooks_dir: Path = NOTEBOOKS_DIR) -> Pat
     return nb_path
 
 
-def validate_catalog(catalog: list[dict[str, object]], notebooks_dir: Path = NOTEBOOKS_DIR) -> None:
-    slugs = [validate_slug(str(entry["slug"])) for entry in catalog]
+def validate_catalog(catalog: Sequence[NotebookEntry], notebooks_dir: Path = NOTEBOOKS_DIR) -> None:
+    slugs = [validate_slug(entry["slug"]) for entry in catalog]
     if len(slugs) != len(set(slugs)):
         raise ValueError("Duplicate slugs found in NOTEBOOK_CATALOG")
     disk_slugs = {p.stem for p in notebooks_dir.glob("*.py")}
@@ -190,20 +201,21 @@ def validate_catalog(catalog: list[dict[str, object]], notebooks_dir: Path = NOT
         raise ValueError(f"Catalog/notebook drift detected (missing={missing}, extra={extra})")
 
 
-def render_card(entry: dict[str, object]) -> str:
-    slug = validate_slug(str(entry["slug"]))
-    tags = [str(t) for t in entry["tags"]]  # type: ignore[union-attr]
-    tags_html = "".join(f'<span class="tag">{html.escape(t, quote=True)}</span>' for t in tags)
+def render_card(entry: NotebookEntry) -> str:
+    slug = validate_slug(entry["slug"])
+    tags_html = "".join(
+        f'<span class="tag">{html.escape(t, quote=True)}</span>' for t in entry["tags"]
+    )
     return CARD_TEMPLATE.format(
         slug=html.escape(slug, quote=True),
-        title=html.escape(str(entry["title"]), quote=True),
-        subtitle=html.escape(str(entry["subtitle"]), quote=True),
-        description=html.escape(str(entry["description"]), quote=True),
+        title=html.escape(entry["title"], quote=True),
+        subtitle=html.escape(entry["subtitle"], quote=True),
+        description=html.escape(entry["description"], quote=True),
         tags=tags_html,
     )
 
 
-def render_index(catalog: list[dict[str, object]]) -> str:
+def render_index(catalog: Sequence[NotebookEntry]) -> str:
     return INDEX_TEMPLATE.format(cards="\n".join(render_card(entry) for entry in catalog))
 
 
@@ -214,7 +226,7 @@ def build_site() -> None:
     SITE_DIR.mkdir(parents=True)
 
     for entry in NOTEBOOK_CATALOG:
-        slug = validate_slug(str(entry["slug"]))
+        slug = validate_slug(entry["slug"])
         nb_path = resolve_notebook_path(slug, NOTEBOOKS_DIR)
         out_dir = SITE_DIR / slug
         cmd = [

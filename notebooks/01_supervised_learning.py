@@ -14,6 +14,7 @@ __generated_with = "0.26.0"
 app = marimo.App(width="medium", app_title="01 · Supervised Learning")
 
 with app.setup:
+    import functools
     import warnings
 
     import marimo as mo
@@ -227,6 +228,112 @@ def add_boundary_panel(
 
 
 @app.function
+@functools.lru_cache(maxsize=16)
+def knn_complexity_sweep(dataset: str, weights: str, metric: str):
+    X, y, feat_names, cls_names = get_2d_dataset(dataset, noise=0.24)
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.30, stratify=y, random_state=42)
+    scaler = StandardScaler()
+    X_tr_s = scaler.fit_transform(X_tr)
+    X_te_s = scaler.transform(X_te)
+    k_vals = list(range(1, 26))
+    sweep_tr, sweep_te = [], []
+    for kv in k_vals:
+        m = KNeighborsClassifier(n_neighbors=kv, weights=weights, metric=metric).fit(X_tr_s, y_tr)
+        sweep_tr.append(float(m.score(X_tr_s, y_tr)))
+        sweep_te.append(float(m.score(X_te_s, y_te)))
+    return (
+        X,
+        X_tr,
+        X_te,
+        X_tr_s,
+        X_te_s,
+        y_tr,
+        y_te,
+        feat_names,
+        cls_names,
+        scaler,
+        k_vals,
+        sweep_tr,
+        sweep_te,
+    )
+
+
+@app.function
+@functools.lru_cache(maxsize=1)
+def bc_depth_sweep():
+    cancer = load_breast_cancer()
+    Xc_tr, Xc_te, yc_tr, yc_te = train_test_split(
+        cancer.data, cancer.target, stratify=cancer.target, random_state=42
+    )
+    depths = list(range(1, 11))
+    dt_te = [
+        float(
+            DecisionTreeClassifier(max_depth=d, random_state=42)
+            .fit(Xc_tr, yc_tr)
+            .score(Xc_te, yc_te)
+        )
+        for d in depths
+    ]
+    rf_te = [
+        float(
+            RandomForestClassifier(n_estimators=40, max_depth=d, random_state=42)
+            .fit(Xc_tr, yc_tr)
+            .score(Xc_te, yc_te)
+        )
+        for d in depths
+    ]
+    return Xc_tr, yc_tr, list(cancer.feature_names), depths, dt_te, rf_te
+
+
+@app.function
+@functools.lru_cache(maxsize=12)
+def bc_rf_importances(depth: int):
+    Xc_tr, yc_tr, feature_names, _, _, _ = bc_depth_sweep()
+    rf = RandomForestClassifier(n_estimators=60, max_depth=depth, random_state=42).fit(Xc_tr, yc_tr)
+    top_idx = rf.feature_importances_.argsort()[-8:]
+    return rf.feature_importances_[top_idx], [feature_names[i] for i in top_idx]
+
+
+@app.function
+@functools.lru_cache(maxsize=4)
+def fit_showdown_base(dataset: str):
+    X, y, _, cnames = get_2d_dataset(dataset, noise=0.22)
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.30, stratify=y, random_state=42)
+    xx, yy, grid = make_mesh(X, grid_size=75)
+    base_specs = [
+        ("k-NN (k=7)", make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=7))),
+        ("Gaussian Naive Bayes", GaussianNB()),
+        ("Decision Tree (depth=5)", DecisionTreeClassifier(max_depth=5, random_state=42)),
+        (
+            "Random Forest (35 trees)",
+            RandomForestClassifier(n_estimators=35, max_depth=6, random_state=42),
+        ),
+        (
+            "Gradient Boosting",
+            GradientBoostingClassifier(n_estimators=40, max_depth=3, random_state=42),
+        ),
+    ]
+    fitted = []
+    for name, m in base_specs:
+        m.fit(X_tr, y_tr)
+        fitted.append((name, m, float(m.score(X_te, y_te))))
+    return X_tr, X_te, y_tr, y_te, cnames, xx, yy, grid, tuple(fitted)
+
+
+@app.function
+@functools.lru_cache(maxsize=24)
+def fit_showdown_mlp(dataset: str, hidden: tuple[int, ...], activation: str):
+    X_tr, X_te, y_tr, y_te, _, _, _, _, _ = fit_showdown_base(dataset)
+    mlp = make_pipeline(
+        StandardScaler(),
+        MLPClassifier(
+            hidden_layer_sizes=hidden, activation=activation, max_iter=2500, random_state=42
+        ),
+    ).fit(X_tr, y_tr)
+    return mlp, float(mlp.score(X_te, y_te))
+
+
+@app.function
 def fit_svm_2d(
     dataset: str,
     scaler_name: str,
@@ -407,13 +514,21 @@ def _():
 
 @app.cell
 def _(knn_dataset, knn_k, knn_metric, knn_weights):
-    _X, _y, _feat_names, _cls_names = get_2d_dataset(knn_dataset.value, noise=0.24)
-    _X_tr, _X_te, _y_tr, _y_te = train_test_split(
-        _X, _y, test_size=0.30, stratify=_y, random_state=42
-    )
-    _scaler = StandardScaler()
-    _X_tr_s = _scaler.fit_transform(_X_tr)
-    _X_te_s = _scaler.transform(_X_te)
+    (
+        _X,
+        _X_tr,
+        _X_te,
+        _X_tr_s,
+        _X_te_s,
+        _y_tr,
+        _y_te,
+        _feat_names,
+        _cls_names,
+        _scaler,
+        _k_vals,
+        _sweep_tr,
+        _sweep_te,
+    ) = knn_complexity_sweep(knn_dataset.value, knn_weights.value, knn_metric.value)
 
     _k = int(knn_k.value)
     _knn = KNeighborsClassifier(n_neighbors=_k, weights=knn_weights.value, metric=knn_metric.value)
@@ -423,20 +538,8 @@ def _(knn_dataset, knn_k, knn_metric, knn_weights):
     _wrong_mask = _knn.predict(_X_te_s) != _y_te
     _n_wrong = int(_wrong_mask.sum())
 
-    # Evaluate mesh in standardized space, then map grid back to original units
-    _xx_s, _yy_s, _grid_s = make_mesh(_scaler.transform(_X), grid_size=105)
-    _xx = _xx_s * _scaler.scale_[0] + _scaler.mean_[0]
-    _yy = _yy_s * _scaler.scale_[1] + _scaler.mean_[1]
-    _grid_pred = _knn.predict(_grid_s).reshape(len(_yy), len(_xx))
-
-    _k_vals = list(range(1, 26))
-    _sweep_tr, _sweep_te = [], []
-    for _kv in _k_vals:
-        _m = KNeighborsClassifier(
-            n_neighbors=_kv, weights=knn_weights.value, metric=knn_metric.value
-        ).fit(_X_tr_s, _y_tr)
-        _sweep_tr.append(float(_m.score(_X_tr_s, _y_tr)))
-        _sweep_te.append(float(_m.score(_X_te_s, _y_te)))
+    _xx, _yy, _grid = make_mesh(_X, grid_size=105)
+    _grid_pred = _knn.predict(_scaler.transform(_grid)).reshape(len(_yy), len(_xx))
 
     _fig = make_subplots(
         rows=1,
@@ -913,31 +1016,8 @@ def _(gbdt_lr, tree_dataset, tree_depth, tree_n_est):
         height=420,
     )
 
-    _cancer = load_breast_cancer()
-    _Xc_tr, _Xc_te, _yc_tr, _yc_te = train_test_split(
-        _cancer.data, _cancer.target, stratify=_cancer.target, random_state=42
-    )
-    _depths = list(range(1, 11))
-    _dt_te = [
-        float(
-            DecisionTreeClassifier(max_depth=_d, random_state=42)
-            .fit(_Xc_tr, _yc_tr)
-            .score(_Xc_te, _yc_te)
-        )
-        for _d in _depths
-    ]
-    _rf_te = [
-        float(
-            RandomForestClassifier(n_estimators=40, max_depth=_d, random_state=42)
-            .fit(_Xc_tr, _yc_tr)
-            .score(_Xc_te, _yc_te)
-        )
-        for _d in _depths
-    ]
-    _rf_full = RandomForestClassifier(n_estimators=60, max_depth=_depth, random_state=42).fit(
-        _Xc_tr, _yc_tr
-    )
-    _top_idx = _rf_full.feature_importances_.argsort()[-8:]
+    _, _, _, _depths, _dt_te, _rf_te = bc_depth_sweep()
+    _imp_vals, _imp_names = bc_rf_importances(_depth)
 
     _fig2 = make_subplots(
         rows=1,
@@ -966,8 +1046,8 @@ def _(gbdt_lr, tree_dataset, tree_depth, tree_n_est):
     _fig2.add_vline(x=_depth, line_dash="dash", line_color="#0F172A", row=1, col=1)
     _fig2.add_trace(
         go.Bar(
-            x=_rf_full.feature_importances_[_top_idx],
-            y=[_cancer.feature_names[i] for i in _top_idx],
+            x=_imp_vals,
+            y=_imp_names,
             orientation="h",
             marker_color="#2563EB",
             showlegend=False,
@@ -1042,48 +1122,26 @@ def _():
 
 @app.cell
 def _(showdown_act, showdown_c, showdown_dataset, showdown_mlp):
-    _X, _y, _, _cnames = get_2d_dataset(showdown_dataset.value, noise=0.22)
-    _X_tr, _X_te, _y_tr, _y_te = train_test_split(
-        _X, _y, test_size=0.30, stratify=_y, random_state=42
+    _X_tr, _X_te, _y_tr, _y_te, _cnames, _xx, _yy, _grid, _base = fit_showdown_base(
+        showdown_dataset.value
     )
     _C = float(showdown_c.value)
     _hidden = tuple(showdown_mlp.value)
     _act = showdown_act.value
 
-    _clfs = [
-        ("k-NN (k=7)", make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=7))),
-        (
-            "Logistic Regression",
-            make_pipeline(StandardScaler(), LogisticRegression(C=_C, max_iter=1000)),
-        ),
-        ("Gaussian Naive Bayes", GaussianNB()),
-        ("Decision Tree (depth=5)", DecisionTreeClassifier(max_depth=5, random_state=42)),
-        (
-            "Random Forest (35 trees)",
-            RandomForestClassifier(n_estimators=35, max_depth=6, random_state=42),
-        ),
-        (
-            "Gradient Boosting",
-            GradientBoostingClassifier(n_estimators=40, max_depth=3, random_state=42),
-        ),
-        ("RBF SVM", make_pipeline(StandardScaler(), SVC(kernel="rbf", C=_C, gamma="scale"))),
-        (
-            f"MLP Neural Net {_hidden}",
-            make_pipeline(
-                StandardScaler(),
-                MLPClassifier(
-                    hidden_layer_sizes=_hidden, activation=_act, max_iter=2500, random_state=42
-                ),
-            ),
-        ),
-    ]
+    _lr = make_pipeline(StandardScaler(), LogisticRegression(C=_C, max_iter=1000)).fit(_X_tr, _y_tr)
+    _svm = make_pipeline(StandardScaler(), SVC(kernel="rbf", C=_C, gamma="scale")).fit(_X_tr, _y_tr)
+    _mlp, _mlp_acc = fit_showdown_mlp(showdown_dataset.value, _hidden, _act)
 
-    _xx, _yy, _grid = make_mesh(_X, grid_size=75)
-    _titles, _fitted = [], []
-    for _name, _m in _clfs:
-        _m.fit(_X_tr, _y_tr)
-        _titles.append(f"{_name}<br><sup>Test Acc: {_m.score(_X_te, _y_te):.1%}</sup>")
-        _fitted.append(_m)
+    _panels = [
+        _base[0],
+        ("Logistic Regression", _lr, float(_lr.score(_X_te, _y_te))),
+        *_base[1:],
+        ("RBF SVM", _svm, float(_svm.score(_X_te, _y_te))),
+        (f"MLP Neural Net {_hidden}", _mlp, _mlp_acc),
+    ]
+    _titles = [f"{name}<br><sup>Test Acc: {acc:.1%}</sup>" for name, _, acc in _panels]
+    _fitted = [m for _, m, _ in _panels]
 
     _fig = make_subplots(
         rows=2,
