@@ -16,7 +16,7 @@ flowchart LR
 ## Repository Layout
 
 ```text
-machine-learning-demo/
+machine-learning-notebook/
 ├── .github/workflows/deploy-pages.yml   # Lint, test, WASM export, and Pages deploy
 ├── assets/                              # High-DPI preview PNGs for README
 ├── docs/architecture.md                 # System architecture, CI/CD, and dev commands

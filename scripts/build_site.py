@@ -75,7 +75,7 @@ INDEX_TEMPLATE = """<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none';" />
-  <title>Machine Learning Demo · Interactive Marimo Labs</title>
+  <title>Machine Learning Notebook · Interactive Marimo Labs</title>
   <style>
     :root {{
       --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #475569;
@@ -142,7 +142,7 @@ INDEX_TEMPLATE = """<!doctype html>
   <main class="container">
     <header>
       <span class="eyebrow">Zero-Install Browser Edition · Powered by Marimo + Pyodide</span>
-      <h1>Machine Learning Demo</h1>
+      <h1>Machine Learning Notebook</h1>
       <p class="lead">
         Interactive, visual machine learning labs built with <strong>scikit-learn</strong>,
         <strong>Plotly</strong>, and <strong>Marimo</strong>. Everything runs directly in your browser—no
@@ -155,7 +155,7 @@ INDEX_TEMPLATE = """<!doctype html>
     <footer>
       <span>Run locally anytime with <code>uv sync && uv run marimo edit notebooks/</code></span>
       <span>
-        <a href="https://github.com/NewGuy012/machine-learning-demo">View Source on GitHub</a>
+        <a href="https://github.com/NewGuy012/machine-learning-notebook">View Source on GitHub</a>
       </span>
     </footer>
   </main>

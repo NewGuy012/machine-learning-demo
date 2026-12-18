@@ -1,19 +1,19 @@
 <div align="center">
 
-# machine-learning-demo
+# machine-learning-notebook
 
 **Interactive ML labs built with [Marimo](https://marimo.io/), [scikit-learn](https://scikit-learn.org/), [Plotly](https://plotly.com/python/), and [uv](https://docs.astral.sh/uv/).**
 
 Explore decision boundaries, dimensionality reduction, validation pitfalls, and leak-free pipelines with live sliders鈥攍ocally or in your browser with zero setup.
 
-[![Live WASM Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-2563EB?style=for-the-badge&logo=webassembly&logoColor=white)](https://newguy012.github.io/machine-learning-demo/)
+[![Live WASM Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-2563EB?style=for-the-badge&logo=webassembly&logoColor=white)](https://newguy012.github.io/machine-learning-notebook/)
 [![Python 3.15+](https://img.shields.io/badge/Python-3.15+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/uv-managed-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![Marimo](https://img.shields.io/badge/Marimo-reactive_notebooks-16A34A?style=for-the-badge)](https://marimo.io/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.10+-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-64748B?style=for-the-badge)](LICENSE)
 
-[Launch Browser Labs](https://newguy012.github.io/machine-learning-demo/) 路 [Notebooks](#notebooks) 路 [Quick Start](#quick-start) 路 [Architecture](docs/architecture.md)
+[Launch Browser Labs](https://newguy012.github.io/machine-learning-notebook/) 路 [Notebooks](#notebooks) 路 [Quick Start](#quick-start) 路 [Architecture](docs/architecture.md)
 
 </div>
 
@@ -35,10 +35,10 @@ All labs are deterministic, pure-Python [Marimo](https://marimo.io/) notebooks鈥
 
 | Notebook | Focus | Datasets | Browser |
 | :--- | :--- | :--- | :--- |
-| [01 路 Supervised Learning](notebooks/01_supervised_learning.py) | k-NN, SVM scaling, Trees/Forests/GBDT, 8-model showdown, Ridge/Lasso | Iris, Breast Cancer, Moons, Circles, XOR, Blobs | [Open](https://newguy012.github.io/machine-learning-demo/01_supervised_learning/) |
-| [02 路 Unsupervised Learning](notebooks/02_unsupervised_learning.py) | Scaled vs. unscaled PCA, NMF parts, t-SNE, k-Means, Agglomerative, DBSCAN | Breast Cancer, Digits, Moons, Circles, Blobs | [Open](https://newguy012.github.io/machine-learning-demo/02_unsupervised_learning/) |
-| [03 路 Model Evaluation](notebooks/03_model_evaluation.py) | `KFold` vs. `StratifiedKFold`, learning/validation curves, `GridSearchCV`, ROC/PR thresholds | Iris, Breast Cancer, Digits (`== 9`) | [Open](https://newguy012.github.io/machine-learning-demo/03_model_evaluation/) |
-| [04 路 Building Pipelines](notebooks/04_building_pipelines.py) | `Pipeline` builder, data leakage simulator, multi-model `GridSearchCV`, `ColumnTransformer` | Breast Cancer, High-Dim Noise, Synthetic Tabular | [Open](https://newguy012.github.io/machine-learning-demo/04_building_pipelines/) |
+| [01 路 Supervised Learning](notebooks/01_supervised_learning.py) | k-NN, SVM scaling, Trees/Forests/GBDT, 8-model showdown, Ridge/Lasso | Iris, Breast Cancer, Moons, Circles, XOR, Blobs | [Open](https://newguy012.github.io/machine-learning-notebook/01_supervised_learning/) |
+| [02 路 Unsupervised Learning](notebooks/02_unsupervised_learning.py) | Scaled vs. unscaled PCA, NMF parts, t-SNE, k-Means, Agglomerative, DBSCAN | Breast Cancer, Digits, Moons, Circles, Blobs | [Open](https://newguy012.github.io/machine-learning-notebook/02_unsupervised_learning/) |
+| [03 路 Model Evaluation](notebooks/03_model_evaluation.py) | `KFold` vs. `StratifiedKFold`, learning/validation curves, `GridSearchCV`, ROC/PR thresholds | Iris, Breast Cancer, Digits (`== 9`) | [Open](https://newguy012.github.io/machine-learning-notebook/03_model_evaluation/) |
+| [04 路 Building Pipelines](notebooks/04_building_pipelines.py) | `Pipeline` builder, data leakage simulator, multi-model `GridSearchCV`, `ColumnTransformer` | Breast Cancer, High-Dim Noise, Synthetic Tabular | [Open](https://newguy012.github.io/machine-learning-notebook/04_building_pipelines/) |
 
 ---
 
@@ -47,8 +47,8 @@ All labs are deterministic, pure-Python [Marimo](https://marimo.io/) notebooks鈥
 Requires [`uv`](https://docs.astral.sh/uv/getting-started/installation/), which provisions Python `3.15` and locked dependencies automatically.
 
 ```bash
-git clone https://github.com/NewGuy012/machine-learning-demo.git
-cd machine-learning-demo
+git clone https://github.com/NewGuy012/machine-learning-notebook.git
+cd machine-learning-notebook
 uv sync
 ```
 
