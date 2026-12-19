@@ -15,6 +15,7 @@ app = marimo.App(width="medium", app_title="03 · Model Evaluation & Refinement"
 
 with app.setup:
     import functools
+    from typing import Literal
 
     import marimo as mo
     import numpy as np
@@ -79,7 +80,9 @@ def clf_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> tuple[float, float, f
 
 
 @app.function
-def cv_callout_spec(strategy: str, n_splits: int, mean_score: float) -> tuple[str, str]:
+def cv_callout_spec(
+    strategy: str, n_splits: int, mean_score: float
+) -> tuple[Literal["danger", "warn", "success"], str]:
     if strategy == "KFold (unshuffled)" and n_splits == 3:
         return (
             "danger",
